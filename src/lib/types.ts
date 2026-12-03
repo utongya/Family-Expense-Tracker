@@ -17,7 +17,7 @@ export type Budget = {
   id: string;
   categoryId: string;
   amount: number;
-  periodMonth?: string;
+  periodMonth: string;
 };
 
 export type Role = "admin" | "member";
@@ -41,11 +41,4 @@ export type DashboardData = {
   categories: Category[];
   budgets: Budget[];
   expenses: Expense[];
-};
-
-export type DashboardSummary = {
-  totalMonth: number;
-  totalBudget: number;
-  categoryTotals: Record<string, number>;
-  dailyTotals: { date: string; label: string; total: number }[];
 };

@@ -47,7 +47,10 @@ export function createDemoData(): DashboardData {
       { id: "budget-travel", categoryId: "travel", amount: 4200 },
       { id: "budget-health-beauty", categoryId: "health-beauty", amount: 4000 },
       { id: "budget-other", categoryId: "other", amount: 3000 },
-    ],
+    ].map((budget) => ({
+      ...budget,
+      periodMonth: `${today.getFullYear()}-${`${today.getMonth() + 1}`.padStart(2, "0")}`,
+    })),
     expenses: [
       { id: "demo-1", categoryId: "food", amount: 580, date: dateAt(0), note: "ซื้อของเข้าบ้าน" },
       { id: "demo-2", categoryId: "shopping", amount: 1290, date: dateAt(0), note: "ของใช้ในบ้าน" },

@@ -31,7 +31,7 @@ The dashboard opens in a clearly labeled demo mode when Supabase is not configur
 
 - Thai responsive dashboard with monthly totals, remaining budget, category pie chart, and last-30-days daily spending chart.
 - Expense create, edit, delete, and search.
-- Monthly category budgets and admin-managed categories.
+- Monthly category budgets start unset each month; edits replace that month's amount without changing past months. Past budgets remain available in the overview's date range.
 - Supabase email/password authentication and signup-time family provisioning.
 - PostgreSQL Row Level Security policies isolate family data.
 

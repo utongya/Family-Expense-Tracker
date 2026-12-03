@@ -1,6 +1,6 @@
 import { Dashboard } from "@/components/dashboard";
 import { createDemoData } from "@/lib/demo-data";
-import type { DashboardData, DashboardSummary } from "@/lib/types";
+import type { DashboardData } from "@/lib/types";
 import { createClient } from "@/lib/supabase/server";
 import { connection } from "next/server";
 import { isAuthSessionMissingError } from "@supabase/supabase-js";
@@ -188,7 +188,7 @@ async function DashboardContent() {
       id: budget.id,
       categoryId: budget.category_id,
       amount: Number(budget.amount),
-      periodMonth: budget.period_month?.slice(0, 7),
+      periodMonth: budget.period_month.slice(0, 7),
     })),
     expenses: (expenses ?? []).map((expense) => ({
       id: expense.id,
@@ -199,49 +199,10 @@ async function DashboardContent() {
       userId: expense.user_id,
     })),
   };
-  const monthRows = initialData.expenses.filter(
-    (expense) => expense.date >= monthStart,
-  );
-  const currentBudgets = initialData.budgets.filter(
-    (budget) =>
-      !budget.periodMonth ||
-      budget.periodMonth.slice(0, 7) === monthStart.slice(0, 7),
-  );
-  const dailyTotals = Array.from({ length: 30 }, (_, index) => {
-    const date = new Date(
-      Date.UTC(todayPart("year"), todayPart("month") - 1, todayPart("day") - (29 - index)),
-    );
-    const dateKey = bangkokDateString(date);
-    return {
-      date: dateKey,
-      label: new Intl.DateTimeFormat("th-TH", { day: "numeric" }).format(date),
-      total: initialData.expenses
-        .filter((expense) => expense.date === dateKey)
-        .reduce((sum, expense) => sum + expense.amount, 0),
-    };
-  });
-  const initialSummary: DashboardSummary = {
-    totalMonth: monthRows.reduce((sum, expense) => sum + expense.amount, 0),
-    totalBudget: currentBudgets.reduce(
-      (sum, budget) => sum + budget.amount,
-      0,
-    ),
-    categoryTotals: Object.fromEntries(
-      initialData.categories.map((category) => [
-        category.id,
-        monthRows
-          .filter((expense) => expense.categoryId === category.id)
-          .reduce((sum, expense) => sum + expense.amount, 0),
-      ]),
-    ),
-    dailyTotals,
-  };
-
   return (
     <Dashboard
       key={user.id}
       initialData={initialData}
-      initialSummary={initialSummary}
       isDemo={false}
       userName={profile.display_name || user.email || "สมาชิก"}
       familyId={profile.family_id}

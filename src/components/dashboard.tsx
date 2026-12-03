@@ -63,11 +63,11 @@ import {
   YAxis,
 } from "recharts";
 import { createClient } from "@/lib/supabase/client";
+import { budgetsForMonth, replaceMonthlyBudget } from "@/lib/budgets";
 import type {
   Budget,
   Category,
   DashboardData,
-  DashboardSummary,
   Expense,
   Invite,
   Member,
@@ -76,7 +76,6 @@ import type {
 
 type DashboardProps = {
   initialData: DashboardData;
-  initialSummary?: DashboardSummary;
   isDemo: boolean;
   userName: string;
   familyId?: string;
@@ -260,7 +259,6 @@ function formatMonthRange(
  
 export function Dashboard({
   initialData,
-  initialSummary,
   isDemo,
   userName,
   familyId,
@@ -289,26 +287,40 @@ export function Dashboard({
   const [rangeEndMonth, setRangeEndMonth] = useState(() =>
     localDateString(new Date()).slice(0, 7),
   );
+  const [currentMonth, setCurrentMonth] = useState(() =>
+    localDateString(new Date()).slice(0, 7),
+  );
+
+  useEffect(() => {
+    const updateMonth = () => {
+      const month = localDateString(new Date()).slice(0, 7);
+      if (month !== currentMonth) {
+        setCurrentMonth(month);
+        if (rangeStartMonth === currentMonth && rangeEndMonth === currentMonth) {
+          setRangeStartMonth(month);
+          setRangeEndMonth(month);
+        }
+      }
+    };
+    const interval = window.setInterval(updateMonth, 60_000);
+    window.addEventListener("focus", updateMonth);
+    document.addEventListener("visibilitychange", updateMonth);
+    updateMonth();
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("focus", updateMonth);
+      document.removeEventListener("visibilitychange", updateMonth);
+    };
+  }, [currentMonth, rangeStartMonth, rangeEndMonth]);
 
   const now = new Date();
-  const currentMonthStart = localDateString(
-    new Date(now.getFullYear(), now.getMonth(), 1),
-  );
+  const currentMonthStart = `${currentMonth}-01`;
   const monthExpenses = data.expenses.filter(
-    (expense) => expense.date >= currentMonthStart,
+    (expense) => expense.date.slice(0, 7) === currentMonth,
   );
-  const usingServerSummary = data === initialData && Boolean(initialSummary);
-  const totalMonth = usingServerSummary
-    ? initialSummary!.totalMonth
-    : monthExpenses.reduce((total, expense) => total + expense.amount, 0);
-  const currentBudgets = data.budgets.filter(
-    (budget) =>
-      !budget.periodMonth ||
-      budget.periodMonth.slice(0, 7) === currentMonthStart.slice(0, 7),
-  );
-  const totalBudget = usingServerSummary
-    ? initialSummary!.totalBudget
-    : currentBudgets.reduce((total, budget) => total + budget.amount, 0);
+  const totalMonth = monthExpenses.reduce((total, expense) => total + expense.amount, 0);
+  const currentBudgets = budgetsForMonth(data.budgets, currentMonth);
+  const totalBudget = currentBudgets.reduce((total, budget) => total + budget.amount, 0);
   const canEditExpense = () => isDemo || isAdmin;
   const canDeleteExpense = (expense: Expense) =>
     isDemo || isAdmin || expense.userId === userId;
@@ -447,7 +459,7 @@ export function Dashboard({
       id: existing?.id ?? crypto.randomUUID(),
       categoryId,
       amount,
-      periodMonth: currentMonthStart.slice(0, 7),
+      periodMonth: currentMonth,
     };
     try {
       if (!isDemo) {
@@ -466,16 +478,7 @@ export function Dashboard({
       }
       setData((current) => ({
         ...current,
-        budgets: [
-          ...current.budgets.filter(
-            (item) =>
-              item.categoryId !== categoryId ||
-              (item.periodMonth &&
-                item.periodMonth.slice(0, 7) !==
-                  currentMonthStart.slice(0, 7)),
-          ),
-          budget,
-        ],
+        budgets: replaceMonthlyBudget(current.budgets, budget),
       }));
       setNotice("อัปเดตงบประมาณเรียบร้อยแล้ว");
     } catch (error) {
@@ -961,7 +964,7 @@ export function Dashboard({
 
           {activePage === "overview" && (
             <OverviewPage
-              data={{ ...data, budgets: currentBudgets }}
+              data={data}
               rangeStartMonth={rangeStartMonth}
               rangeEndMonth={rangeEndMonth}
               onRangeChange={(start, end) => {
@@ -994,7 +997,7 @@ export function Dashboard({
           )}
           {activePage === "budgets" && (
             <BudgetsPage
-              data={data}
+              data={{ ...data, budgets: currentBudgets }}
               monthExpenses={monthExpenses}
               totalBudget={totalBudget}
               totalMonth={totalMonth}
@@ -1225,7 +1228,7 @@ function OverviewPage({
   );
   const rangeBudgets = data.budgets
     .filter((budget) => {
-      const periodMonth = budget.periodMonth?.slice(0, 7) ?? currentMonth;
+      const periodMonth = budget.periodMonth.slice(0, 7);
       return periodMonth >= rangeStartMonth && periodMonth <= rangeEndMonth;
     });
   const totalMonth = rangeExpenses.reduce(
