@@ -3,8 +3,11 @@
 import {
   ArrowDownLeft,
   ArrowDownRight,
+  ArrowDown,
   ArrowRight,
+  ArrowUp,
   ArrowUpRight,
+  ArrowUpDown,
   Bell,
   CalendarDays,
   Check,
@@ -64,6 +67,11 @@ import {
 } from "recharts";
 import { createClient } from "@/lib/supabase/client";
 import { budgetsForMonth, replaceMonthlyBudget } from "@/lib/budgets";
+import {
+  sortExpenses,
+  type ExpenseSortColumn,
+  type ExpenseSortDirection,
+} from "@/lib/expense-sort";
 import type {
   Budget,
   Category,
@@ -776,7 +784,7 @@ export function Dashboard({
   return (
     <div className="min-h-screen bg-[#f8f6ff] text-[#252a27]">
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-[258px] flex-col border-r border-[#e9ece8] bg-white px-5 py-6 transition-transform duration-200 lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-[258px] flex-col overflow-y-auto border-r border-[#e9ece8] bg-white px-5 py-6 transition-transform duration-200 lg:translate-x-0 ${
           mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -867,6 +875,10 @@ export function Dashboard({
                 <LogOut size={16} />
               </button>
             )}
+          </div>
+          <div className="mt-4 border-t border-[#eef0ed] px-1 pt-3 text-[12px] leading-5 text-[#9aa29c]">
+            <p>เวอร์ชั่น 1.0</p>
+            <p>พัฒนาโดย อรรณพ ทองยา</p>
           </div>
         </div>
       </aside>
@@ -1804,9 +1816,29 @@ function ExpenseTable({
   onEdit: (expense: Expense) => void;
   onDelete?: (expense: Expense) => void;
 }) {
+  const [sortColumn, setSortColumn] = useState<ExpenseSortColumn>("date");
+  const [sortDirection, setSortDirection] = useState<ExpenseSortDirection>("descending");
+
+  function changeSort(column: ExpenseSortColumn) {
+    if (column === sortColumn) {
+      setSortDirection((direction) => direction === "ascending" ? "descending" : "ascending");
+    } else {
+      setSortColumn(column);
+      setSortDirection(column === "date" || column === "amount" ? "descending" : "ascending");
+    }
+  }
+
   if (!expenses.length) {
     return <EmptyState icon={Coffee} title="ยังไม่มีรายการใช้จ่าย" detail="บันทึกรายจ่ายแรกของครอบครัวได้เลย" />;
   }
+
+  const sortedExpenses = sortExpenses(expenses, categories, memberName, sortColumn, sortDirection);
+  const columns: { key: ExpenseSortColumn; label: string }[] = [
+    { key: "category", label: "หมวดหมู่" },
+    { key: "member", label: "สมาชิก" },
+    { key: "date", label: "วันที่" },
+    { key: "amount", label: "จำนวนเงิน" },
+  ];
 
   return (
     <div className="overflow-x-auto">
@@ -1814,15 +1846,31 @@ function ExpenseTable({
         <thead>
           <tr className="border-b border-[#eff1ee] text-[11px] font-medium text-[#a0a8a2]">
             <th className="pb-3 font-medium">รายการ</th>
-            <th className="pb-3 font-medium">หมวดหมู่</th>
-            <th className="pb-3 font-medium">สมาชิก</th>
-            <th className="pb-3 font-medium">วันที่</th>
-            <th className="pb-3 text-right font-medium">จำนวนเงิน</th>
+            {columns.map(({ key, label }) => {
+              const active = sortColumn === key;
+              const SortIcon = active ? (sortDirection === "ascending" ? ArrowUp : ArrowDown) : ArrowUpDown;
+              return (
+                <th
+                  key={key}
+                  scope="col"
+                  aria-sort={active ? sortDirection : undefined}
+                  className={`pb-3 font-medium ${key === "amount" ? "text-right" : ""}`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => changeSort(key)}
+                    className="inline-flex items-center gap-1 rounded text-inherit hover:text-[#6d28d9] focus-visible:outline-2 focus-visible:outline-[#7c3aed]"
+                  >
+                    {label} <SortIcon size={12} aria-hidden="true" />
+                  </button>
+                </th>
+              );
+            })}
             <th className="w-8 pb-3" />
           </tr>
         </thead>
         <tbody>
-          {expenses.map((expense) => {
+          {sortedExpenses.map((expense) => {
             const category = categories.find((item) => item.id === expense.categoryId);
             const color = getCategoryColor(Math.max(0, categories.indexOf(category!)));
             const Icon = getCategoryIcon(category?.icon ?? "shapes");
