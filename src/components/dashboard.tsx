@@ -66,6 +66,7 @@ import {
   YAxis,
 } from "recharts";
 import { createClient } from "@/lib/supabase/client";
+import { OverviewAvatar } from "@/components/overview-avatar";
 import { budgetsForMonth, replaceMonthlyBudget } from "@/lib/budgets";
 import {
   sortExpenses,
@@ -86,6 +87,7 @@ type DashboardProps = {
   initialData: DashboardData;
   isDemo: boolean;
   userName: string;
+  initialAvatarPath?: string | null;
   familyId?: string;
   userId?: string;
   isAdmin?: boolean;
@@ -269,6 +271,7 @@ export function Dashboard({
   initialData,
   isDemo,
   userName,
+  initialAvatarPath = null,
   familyId,
   userId,
   isAdmin = false,
@@ -276,6 +279,7 @@ export function Dashboard({
 }: DashboardProps) {
   const router = useRouter();
   const [data, setData] = useState(initialData);
+  const [avatarPath, setAvatarPath] = useState(initialAvatarPath);
   const [activePage, setActivePage] = useState<PageKey>("overview");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [expenseDialogOpen, setExpenseDialogOpen] = useState(false);
@@ -977,6 +981,11 @@ export function Dashboard({
           {activePage === "overview" && (
             <OverviewPage
               data={data}
+              userName={userName}
+              userId={userId}
+              isDemo={isDemo}
+              avatarPath={avatarPath}
+              onAvatarChange={setAvatarPath}
               rangeStartMonth={rangeStartMonth}
               rangeEndMonth={rangeEndMonth}
               onRangeChange={(start, end) => {
@@ -1072,6 +1081,11 @@ function pageTitle(page: PageKey) {
 
 type OverviewPageProps = {
   data: DashboardData;
+  userName: string;
+  userId?: string;
+  isDemo: boolean;
+  avatarPath: string | null;
+  onAvatarChange: (path: string | null) => void;
   rangeStartMonth: string;
   rangeEndMonth: string;
   onRangeChange: (start: string, end: string) => void;
@@ -1170,6 +1184,11 @@ function MonthRangePicker({
 
 function OverviewPage({
   data,
+  userName,
+  userId,
+  isDemo,
+  avatarPath,
+  onAvatarChange,
   rangeStartMonth,
   rangeEndMonth,
   onRangeChange,
@@ -1363,9 +1382,16 @@ function OverviewPage({
     <div className="space-y-6">
       <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="text-[14px] font-medium text-[#98a29b]">ยินดีต้อนรับกลับบ้าน 👋</p>
+          <p className="text-[14px] font-medium text-[#98a29b]">
+            {isDemo ? "ยินดีต้อนรับกลับบ้าน 👋" : `ยินดีต้อนรับ ${userName} กลับบ้าน 👋`}
+          </p>
           <h2 className="mt-1.5 text-[29px] font-bold tracking-tight sm:text-[34px]">จัดการเงินบ้านเราให้อุ่นใจ</h2>
           <p className="mt-1.5 text-[15px] text-[#89938c]">ทุกเป้าหมายเริ่มต้นจากการวางแผนเล็ก ๆ ในทุกวัน</p>
+          {!isDemo && userId && (
+            <div className="mt-4">
+              <OverviewAvatar userId={userId} userName={userName} avatarPath={avatarPath} onAvatarChange={onAvatarChange} />
+            </div>
+          )}
         </div>
         <button
           onClick={onAddExpense}

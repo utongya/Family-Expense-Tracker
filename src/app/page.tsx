@@ -86,7 +86,7 @@ async function DashboardContent() {
 
   const { data: profile, error: profileError } = await supabase
     .from("users")
-    .select("family_id, display_name, role")
+    .select("family_id, display_name, role, avatar_path")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -205,6 +205,7 @@ async function DashboardContent() {
       initialData={initialData}
       isDemo={false}
       userName={profile.display_name || user.email || "สมาชิก"}
+      initialAvatarPath={profile.avatar_path}
       familyId={profile.family_id}
       userId={user.id}
       isAdmin={profile.role === "admin"}

@@ -12,6 +12,10 @@ A responsive, Thai-language family expense tracker built with Next.js App Router
 
 The dashboard opens in a clearly labeled demo mode when Supabase is not configured or when no user is signed in. Demo changes live only in browser memory. Signup creates a new family, assigns the first user the admin role, and seeds the default expense categories. Supabase email confirmation behavior depends on the project's Auth settings.
 
+## Profile pictures
+
+Signed-in users can upload, replace, or delete their profile picture on the overview. JPEG, PNG, and WebP files up to 2 MB are supported; otherwise the user's initials are displayed. Apply the latest migration to create the private `private-avatars` bucket, its access policies, and the profile update function. Only an active account may manage its own pictures. Images are served using short-lived signed URLs; anyone holding a signed URL can use it until it expires. If cleanup fails after a change, the app reports it so an administrator can remove the unreferenced object using the Storage API.
+
 ## Admin data controls
 
 - Family admins can correct or delete any expense, manage budgets and categories, change member roles, and remove members from the **ตั้งค่า** page.
@@ -42,6 +46,7 @@ npm run lint
 npx tsc --noEmit
 npm run build
 node --experimental-strip-types --test tests/password-link.test.mjs
+node --experimental-strip-types --test tests/avatar.test.mjs
 ```
 
 The authentication tests use a mocked Supabase endpoint and Node.js 22 or newer; they do not send email or alter real accounts. A production deployment still requires a real invitation and recovery test with a separate test account.
